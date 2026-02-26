@@ -7,7 +7,7 @@ This is a simple API built using ASP.NET Core that demonstrates how to use Entit
 Pointing at the `appsettings.json` ConnectionStrings.DefaultConnection file, you can scaffold the context and models using the following command at root project:
 
 ```bash
-dotnet ef dbcontext scaffold "Name=DefaultConnection" Microsoft.EntityFrameworkCore.SqlServer --project DB --output-dir Models --force
+dotnet ef dbcontext scaffold "Name=DefaultConnection" Microsoft.EntityFrameworkCore.SqlServer --project DB --output-dir Models --context-dir . --force
 ```
 
 This command will generate the `BenefitsContext` class and the corresponding model classes based on the existing database schema. The `--force` flag is used to overwrite any existing files in the output directory.

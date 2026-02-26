@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using DB.Models;
 using Microsoft.EntityFrameworkCore;
@@ -27,8 +27,7 @@ public partial class BenefitsContext : DbContext
     public virtual DbSet<EmployeeDependentBenefitPlan> EmployeeDependentBenefitPlans { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-    }
+        => optionsBuilder.UseSqlServer("Name=DefaultConnection");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
