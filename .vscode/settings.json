@@ -1,0 +1,4 @@
+{
+    "dotnet.defaultSolution": "DBFirstAPI.sln",
+    "editor.formatOnSave": true
+}
