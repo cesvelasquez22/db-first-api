@@ -19,5 +19,7 @@ public partial class Employee
 
     public decimal Salary { get; set; }
 
+    public virtual ICollection<EmployeeBenefitPlan> EmployeeBenefitPlans { get; set; } = new List<EmployeeBenefitPlan>();
+
     public virtual ICollection<EmployeeDependent> EmployeeDependents { get; set; } = new List<EmployeeDependent>();
 }

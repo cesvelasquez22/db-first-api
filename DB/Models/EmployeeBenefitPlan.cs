@@ -14,4 +14,6 @@ public partial class EmployeeBenefitPlan
     public virtual BenefitPlan BenefitPlan { get; set; } = null!;
 
     public virtual Employee Employee { get; set; } = null!;
+
+    public virtual ICollection<EmployeeBenefitPlanDependent> EmployeeBenefitPlanDependents { get; set; } = new List<EmployeeBenefitPlanDependent>();
 }

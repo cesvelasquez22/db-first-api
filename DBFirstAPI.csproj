@@ -21,4 +21,9 @@
     <ProjectReference Include="DB/DB.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="DTOs/" />
+    <Folder Include="Services/" />
+  </ItemGroup>
+
 </Project>

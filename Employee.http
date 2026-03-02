@@ -1,6 +1,65 @@
 @DBFirstAPI_HostAddress = http://localhost:5158
 
-GET {{DBFirstAPI_HostAddress}}/api/Employee
+GET {{DBFirstAPI_HostAddress}}/api/Employee/
 Accept: application/json
 
 ###
+
+POST {{DBFirstAPI_HostAddress}}/api/Employee/
+Content-Type: application/json
+
+{
+    "firstName": "Jazmine",
+    "lastName": "Smith",
+    "email": "jazmith@mail.com",
+    "phone": "555-1234",
+    "hireDate": "2024-01-01T00:00:00",
+    "salary": 70000
+}
+###
+
+PATCH {{DBFirstAPI_HostAddress}}/api/Employee/1
+Content-Type: application/json
+
+{
+    "id": 1,
+    "firstName": "John",
+    "lastName": "Doe",
+    "email": "jdoe@mail.com",
+    "phone": "555-1234",
+    "hireDate": "2024-01-01T00:00:00",
+    "salary": 50000,
+    "plans": [
+        {
+            "planId": 1,
+            "dependents": [
+                {
+                    "id": null,
+                    "firstName": "Jane",
+                    "lastName": "Doe",
+                    "email": "jane.doe@mail.com",
+                    "phone": "555-1234"
+                },
+                {
+                    "id": null,
+                    "firstName": "John",
+                    "lastName": "Doe Jr.",
+                    "email": "jrdoe@mail.com",
+                    "phone": "555-1234"
+                }
+            ]
+        },
+        {
+            "planId": 2,
+            "dependents": [
+                {
+                    "id": null,
+                    "firstName": "John",
+                    "lastName": "Doe Jr.",
+                    "email": "jrdoe@mail.com",
+                    "phone": "555-1234"
+                }
+            ]
+        }
+    ]
+}

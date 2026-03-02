@@ -18,4 +18,6 @@ public partial class EmployeeDependent
     public int EmployeeId { get; set; }
 
     public virtual Employee Employee { get; set; } = null!;
+
+    public virtual ICollection<EmployeeBenefitPlanDependent> EmployeeBenefitPlanDependents { get; set; } = new List<EmployeeBenefitPlanDependent>();
 }

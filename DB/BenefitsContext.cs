@@ -22,9 +22,9 @@ public partial class BenefitsContext : DbContext
 
     public virtual DbSet<EmployeeBenefitPlan> EmployeeBenefitPlans { get; set; }
 
-    public virtual DbSet<EmployeeDependent> EmployeeDependents { get; set; }
+    public virtual DbSet<EmployeeBenefitPlanDependent> EmployeeBenefitPlanDependents { get; set; }
 
-    public virtual DbSet<EmployeeDependentBenefitPlan> EmployeeDependentBenefitPlans { get; set; }
+    public virtual DbSet<EmployeeDependent> EmployeeDependents { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         => optionsBuilder.UseSqlServer("Name=DefaultConnection");
@@ -33,7 +33,7 @@ public partial class BenefitsContext : DbContext
     {
         modelBuilder.Entity<BenefitPlan>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("PK__BENEFIT___3214EC07AB2AD1FE");
+            entity.HasKey(e => e.Id).HasName("PK__BENEFIT___3214EC078DEECA03");
 
             entity.ToTable("BENEFIT_PLANS");
 
@@ -42,7 +42,7 @@ public partial class BenefitsContext : DbContext
 
         modelBuilder.Entity<Employee>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("PK__EMPLOYEE__3214EC0765EFC416");
+            entity.HasKey(e => e.Id).HasName("PK__EMPLOYEE__3214EC075308B6E0");
 
             entity.ToTable("EMPLOYEES");
 
@@ -51,52 +51,48 @@ public partial class BenefitsContext : DbContext
 
         modelBuilder.Entity<EmployeeBenefitPlan>(entity =>
         {
-            entity
-                .HasNoKey()
-                .ToTable("EMPLOYEE_BENEFIT_PLANS");
+            entity.HasKey(e => e.Id).HasName("PK__EMPLOYEE__3214EC0772D69452");
 
-            entity.Property(e => e.Id).ValueGeneratedOnAdd();
+            entity.ToTable("EMPLOYEE_BENEFIT_PLANS");
 
-            entity.HasOne(d => d.BenefitPlan).WithMany()
+            entity.HasOne(d => d.BenefitPlan).WithMany(p => p.EmployeeBenefitPlans)
                 .HasForeignKey(d => d.BenefitPlanId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__EMPLOYEE___Benef__47DBAE45");
+                .HasConstraintName("FK__EMPLOYEE___Benef__7E37BEF6");
 
-            entity.HasOne(d => d.Employee).WithMany()
+            entity.HasOne(d => d.Employee).WithMany(p => p.EmployeeBenefitPlans)
                 .HasForeignKey(d => d.EmployeeId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__EMPLOYEE___Emplo__46E78A0C");
+                .HasConstraintName("FK__EMPLOYEE___Emplo__7D439ABD");
+        });
+
+        modelBuilder.Entity<EmployeeBenefitPlanDependent>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__EMPLOYEE__3214EC07A5A6E566");
+
+            entity.ToTable("EMPLOYEE_BENEFIT_PLAN_DEPENDENTS");
+
+            entity.HasOne(d => d.EmployeeBenefitPlan).WithMany(p => p.EmployeeBenefitPlanDependents)
+                .HasForeignKey(d => d.EmployeeBenefitPlanId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__EMPLOYEE___Emplo__02084FDA");
+
+            entity.HasOne(d => d.EmployeeDependent).WithMany(p => p.EmployeeBenefitPlanDependents)
+                .HasForeignKey(d => d.EmployeeDependentId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__EMPLOYEE___Emplo__01142BA1");
         });
 
         modelBuilder.Entity<EmployeeDependent>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("PK__EMPLOYEE__3214EC07FFB015EB");
+            entity.HasKey(e => e.Id).HasName("PK__EMPLOYEE__3214EC07DB863C6B");
 
             entity.ToTable("EMPLOYEE_DEPENDENTS");
 
             entity.HasOne(d => d.Employee).WithMany(p => p.EmployeeDependents)
                 .HasForeignKey(d => d.EmployeeId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__EMPLOYEE___Emplo__44FF419A");
-        });
-
-        modelBuilder.Entity<EmployeeDependentBenefitPlan>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToTable("EMPLOYEE_DEPENDENT_BENEFIT_PLANS");
-
-            entity.Property(e => e.Id).ValueGeneratedOnAdd();
-
-            entity.HasOne(d => d.BenefitPlan).WithMany()
-                .HasForeignKey(d => d.BenefitPlanId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__EMPLOYEE___Benef__4AB81AF0");
-
-            entity.HasOne(d => d.EmployeeDependent).WithMany()
-                .HasForeignKey(d => d.EmployeeDependentId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__EMPLOYEE___Emplo__49C3F6B7");
+                .HasConstraintName("FK__EMPLOYEE___Emplo__6EF57B66");
         });
 
         OnModelCreatingPartial(modelBuilder);
