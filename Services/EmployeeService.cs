@@ -12,7 +12,7 @@ public interface IEmployeeService
     public EmployeeResponseDTO Create(EmployeeDTO data);
     public List<EmployeeResponseDTO> GetAll();
     public EmployeeResponseDTO? GetById(int id);
-    public EmployeeResponseDTO? Update(int id, UpdateEmployeeDTO data);
+    public EmployeeDTO? Update(int id, UpdateEmployeeDTO data);
     public void Delete(int id);
 }
 
@@ -48,6 +48,9 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
             .AsNoTracking()
             .Include(e => e.EmployeeBenefitPlans)
             .ThenInclude(ebp => ebp.BenefitPlan)
+            .Include(e => e.EmployeeBenefitPlans)
+            .ThenInclude(ebp => ebp.EmployeeBenefitPlanDependents)
+            .ThenInclude(ebpd => ebpd.EmployeeDependent)
             .ToList();
         var response = employees.Select(MapToResponse).ToList();
         return response;
@@ -58,7 +61,11 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
         {
             var employee = _context.Employees
                 .AsNoTracking()
-                .Include(e => e.EmployeeDependents)
+                .Include(e => e.EmployeeBenefitPlans)
+                .ThenInclude(ebp => ebp.BenefitPlan)
+                .Include(e => e.EmployeeBenefitPlans)
+                .ThenInclude(ebp => ebp.EmployeeBenefitPlanDependents)
+                .ThenInclude(ebpd => ebpd.EmployeeDependent)
                 .FirstOrDefault(e => e.Id == id);
             if (employee == null)
             {
@@ -71,12 +78,13 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
             throw new Exception($"Error retrieving employee: {e.Message}");
         }
     }
-    public EmployeeResponseDTO? Update(int id, UpdateEmployeeDTO data)
+    public EmployeeDTO? Update(int id, UpdateEmployeeDTO data)
     {
         try
         {
             var employee = _context.Employees
                 .Include(e => e.EmployeeBenefitPlans)
+                .Include(e => e.EmployeeDependents)
                 .FirstOrDefault(e => e.Id == id);
             if (employee == null)
             {
@@ -89,44 +97,55 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
             employee.HireDate = data.HireDate;
             employee.Salary = data.Salary;
 
-            // create dependents if they don't exist, otherwise update existing ones
-            // foreach (var dependent in data.Plans.SelectMany(p => p.Dependents))
-            // {
-            //     var existingDependent = employee.EmployeeDependents.FirstOrDefault(d => d.Email == dependent.Email);
-            //     if (existingDependent != null)
-            //     {
-            //         existingDependent.FirstName = dependent.FirstName;
-            //         existingDependent.LastName = dependent.LastName;
-            //         existingDependent.Email = dependent.Email;
-            //         existingDependent.Phone = dependent.Phone;
-            //     }
-            //     else
-            //     {
-            //         employee.EmployeeDependents.Add(new EmployeeDependent
-            //         {
-            //             FirstName = dependent.FirstName,
-            //             LastName = dependent.LastName,
-            //             Email = dependent.Email,
-            //             Phone = dependent.Phone ?? string.Empty
-            //         });
-            //     }
-            // }
+            // Process all unique dependents first
+            var allDependents = data.Plans.SelectMany(p => p.Dependents).DistinctBy(d => d.Email);
+            foreach (var dependent in allDependents)
+            {
+                if (dependent.Id != null)
+                {
+                    var existingDependent = employee.EmployeeDependents.FirstOrDefault(d => d.Id == dependent.Id);
+                    if (existingDependent != null)
+                    {
+                        existingDependent.FirstName = dependent.FirstName;
+                        existingDependent.LastName = dependent.LastName;
+                        existingDependent.Email = dependent.Email;
+                        existingDependent.Phone = dependent.Phone;
+                    }
+                }
+                else
+                {
+                    var newDependent = new EmployeeDependent
+                    {
+                        FirstName = dependent.FirstName,
+                        LastName = dependent.LastName,
+                        Email = dependent.Email,
+                        Phone = dependent.Phone ?? string.Empty
+                    };
+                    employee.EmployeeDependents.Add(newDependent);
+                }
+            }
+
+            // Save to get IDs for new dependents
+            _context.SaveChanges();
 
             // Remove existing plans
             _context.EmployeeBenefitPlans.RemoveRange(employee.EmployeeBenefitPlans);
             employee.EmployeeBenefitPlans = [..data.Plans.Select(p => new EmployeeBenefitPlan
             {
                 BenefitPlanId = p.PlanId,
-                // EmployeeBenefitPlanDependents = [..employee.EmployeeDependents
-                //     .Where(d => p.Dependents.Any(pd => pd.Id == d.Id))
-                //     .Select(d => new EmployeeBenefitPlanDependent
-                //     {
-                //         EmployeeDependentId = d.Id
-                //     })]
+                EmployeeBenefitPlanDependents = [..p.Dependents.Select(d =>
+                {
+                    var dep = employee.EmployeeDependents.First(ed =>
+                        d.Id > 0 ? ed.Id == d.Id : ed.Email == d.Email);
+                    return new EmployeeBenefitPlanDependent
+                    {
+                        EmployeeDependentId = dep.Id
+                    };
+                })]
             })];
 
             _context.SaveChanges();
-            return MapToResponse(employee);
+            return MapToUpdateResponse(employee);
         }
         catch (Exception e)
         {
@@ -172,8 +191,27 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
             Plans = [.. employee.EmployeeBenefitPlans.Select(p => new EmployeePlanResponseDTO
             {
                 PlanId = p.BenefitPlanId,
-                PlanName = p.BenefitPlan.Name
+                PlanName = p.BenefitPlan.Name,
+                Dependents = [.. p.EmployeeBenefitPlanDependents.Select(d => new EmployeeDependentResponseDTO
+                {
+                    FirstName = d.EmployeeDependent.FirstName,
+                    LastName = d.EmployeeDependent.LastName,
+                    Email = d.EmployeeDependent.Email,
+                    Phone = d.EmployeeDependent.Phone
+                })]
             })]
+        };
+    }
+    private static EmployeeDTO MapToUpdateResponse(Employee employee)
+    {
+        return new EmployeeDTO
+        {
+            FirstName = employee.FirstName,
+            LastName = employee.LastName,
+            Email = employee.Email,
+            Phone = employee.Phone,
+            HireDate = employee.HireDate,
+            Salary = employee.Salary
         };
     }
 }

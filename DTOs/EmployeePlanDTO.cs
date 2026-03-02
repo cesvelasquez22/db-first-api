@@ -12,5 +12,5 @@ public class EmployeePlanResponseDTO
 {
     public int PlanId { get; set; }
     public string? PlanName { get; set; }
-    // public List<EmployeeDependentDTO> Dependents { get; set; } = [];
+    public List<EmployeeDependentResponseDTO> Dependents { get; set; } = [];
 }
