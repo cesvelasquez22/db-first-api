@@ -24,5 +24,6 @@ public class EmployeeResponseDTO
     public string? Phone { get; set; }
     public DateTime HireDate { get; set; }
     public decimal Salary { get; set; }
+    public List<EmployeeDependentDTO> Dependents { get; set; } = [];
     public List<EmployeePlanResponseDTO> Plans { get; set; } = [];
 }

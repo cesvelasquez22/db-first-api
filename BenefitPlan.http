@@ -1,6 +1,6 @@
 @DBFirstAPI_HostAddress = http://localhost:5158
 
-GET {{DBFirstAPI_HostAddress}}/api/BenefitPlan/2
+GET {{DBFirstAPI_HostAddress}}/api/BenefitPlan/1
 Accept: application/json
 
 ###

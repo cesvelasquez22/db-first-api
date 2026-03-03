@@ -22,11 +22,11 @@ namespace DBFirstAPI.Controllers
             return Ok(response);
         }
         [HttpGet("{id:int}")]
-        public IActionResult GetById(int id)
+        public IActionResult GetById(int id, [FromQuery] string? options)
         {
             try
             {
-                var employee = _employeeService.GetById(id);
+                var employee = _employeeService.GetById(id, options);
                 if (employee == null)
                 {
                     return NotFound();

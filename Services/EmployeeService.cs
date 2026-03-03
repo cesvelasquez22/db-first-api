@@ -11,7 +11,7 @@ public interface IEmployeeService
 {
     public EmployeeResponseDTO Create(EmployeeDTO data);
     public List<EmployeeResponseDTO> GetAll();
-    public EmployeeResponseDTO? GetById(int id);
+    public EmployeeResponseDTO? GetById(int id, string? options);
     public EmployeeResponseDTO? Update(int id, UpdateEmployeeDTO data);
     public void Delete(int id);
 }
@@ -44,29 +44,15 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
     }
     public List<EmployeeResponseDTO> GetAll()
     {
-        var employees = _context.Employees
-            .AsNoTracking()
-            .Include(e => e.EmployeeBenefitPlans)
-            .ThenInclude(ebp => ebp.BenefitPlan)
-            .Include(e => e.EmployeeBenefitPlans)
-            .ThenInclude(ebp => ebp.EmployeeBenefitPlanDependents)
-            .ThenInclude(ebpd => ebpd.EmployeeDependent)
-            .ToList();
+        var employees = GetEmployeeQuery().ToList();
         var response = employees.Select(MapToResponse).ToList();
         return response;
     }
-    public EmployeeResponseDTO? GetById(int id)
+    public EmployeeResponseDTO? GetById(int id, string? options)
     {
         try
         {
-            var employee = _context.Employees
-                .AsNoTracking()
-                .Include(e => e.EmployeeBenefitPlans)
-                .ThenInclude(ebp => ebp.BenefitPlan)
-                .Include(e => e.EmployeeBenefitPlans)
-                .ThenInclude(ebp => ebp.EmployeeBenefitPlanDependents)
-                .ThenInclude(ebpd => ebpd.EmployeeDependent)
-                .FirstOrDefault(e => e.Id == id);
+            var employee = GetEmployeeQuery(options).FirstOrDefault(e => e.Id == id);
             if (employee == null)
             {
                 return null;
@@ -150,13 +136,7 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
             _context.SaveChanges();
 
             // Reload with all navigation properties
-            var updatedEmployee = _context.Employees
-                .AsNoTracking()
-                .Include(e => e.EmployeeBenefitPlans)
-                    .ThenInclude(ebp => ebp.BenefitPlan)
-                .Include(e => e.EmployeeBenefitPlans)
-                    .ThenInclude(ebp => ebp.EmployeeBenefitPlanDependents)
-                    .ThenInclude(ebpd => ebpd.EmployeeDependent)
+            var updatedEmployee = GetEmployeeQuery("plans")
                 .First(e => e.Id == id);
 
             return MapToResponse(updatedEmployee);
@@ -191,6 +171,28 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
             throw new Exception($"Error deleting employee: {e.Message}");
         }
     }
+    private IQueryable<Employee> GetEmployeeQuery(string? options = "dependents")
+    {
+        var query = _context.Employees.AsNoTracking();
+
+        if (string.IsNullOrEmpty(options))
+            return query;
+
+        var optionsList = options.Split(',').Select(o => o.Trim().ToLower()).ToHashSet();
+
+        if (optionsList.Contains("dependents"))
+            query = query.Include(e => e.EmployeeDependents);
+
+        if (optionsList.Contains("plans"))
+            query = query
+                .Include(e => e.EmployeeBenefitPlans)
+                .ThenInclude(ebp => ebp.BenefitPlan)
+                .Include(e => e.EmployeeBenefitPlans)
+                .ThenInclude(ebp => ebp.EmployeeBenefitPlanDependents)
+                .ThenInclude(ebpd => ebpd.EmployeeDependent);
+
+        return query;
+    }
     private static EmployeeResponseDTO MapToResponse(Employee employee)
     {
         return new EmployeeResponseDTO
@@ -202,6 +204,14 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
             Phone = employee.Phone,
             HireDate = employee.HireDate,
             Salary = employee.Salary,
+            Dependents = [.. employee.EmployeeDependents.Select(d => new EmployeeDependentDTO
+            {
+                Id = d.Id,
+                FirstName = d.FirstName,
+                LastName = d.LastName,
+                Email = d.Email,
+                Phone = d.Phone
+            })],
             Plans = [.. employee.EmployeeBenefitPlans.Select(p => new EmployeePlanResponseDTO
             {
                 PlanId = p.BenefitPlanId,
