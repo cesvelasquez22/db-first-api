@@ -83,12 +83,8 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
         try
         {
             var employee = _context.Employees
-                .Include(e => e.EmployeeBenefitPlans)
-                .ThenInclude(ebp => ebp.BenefitPlan)
-                .Include(e => e.EmployeeBenefitPlans)
-                .ThenInclude(ebp => ebp.EmployeeBenefitPlanDependents)
-                .ThenInclude(ebpd => ebpd.EmployeeDependent)
                 .Include(e => e.EmployeeDependents)
+                .Include(e => e.EmployeeBenefitPlans)
                 .FirstOrDefault(e => e.Id == id);
             if (employee == null)
             {
@@ -133,23 +129,37 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
             _context.SaveChanges();
 
             // Remove existing plans
-            _context.EmployeeBenefitPlans.RemoveRange(employee.EmployeeBenefitPlans);
-            employee.EmployeeBenefitPlans = [..data.Plans.Select(p => new EmployeeBenefitPlan
+            if (data.Plans.Count > 0)
             {
-                BenefitPlanId = p.PlanId,
-                EmployeeBenefitPlanDependents = [..p.Dependents.Select(d =>
+                _context.EmployeeBenefitPlans.RemoveRange(employee.EmployeeBenefitPlans);
+                employee.EmployeeBenefitPlans = [..data.Plans.Select(p => new EmployeeBenefitPlan
                 {
-                    var dep = employee.EmployeeDependents.First(ed =>
-                        d.Id > 0 ? ed.Id == d.Id : ed.Email == d.Email);
-                    return new EmployeeBenefitPlanDependent
+                    BenefitPlanId = p.PlanId,
+                    EmployeeBenefitPlanDependents = [..p.Dependents.Select(d =>
                     {
-                        EmployeeDependentId = dep.Id
-                    };
-                })]
-            })];
+                        var dep = employee.EmployeeDependents.First(ed =>
+                            d.Id > 0 ? ed.Id == d.Id : ed.Email == d.Email);
+                        return new EmployeeBenefitPlanDependent
+                        {
+                            EmployeeDependentId = dep.Id
+                        };
+                    })]
+                })];
+            }
 
             _context.SaveChanges();
-            return MapToResponse(employee);
+
+            // Reload with all navigation properties
+            var updatedEmployee = _context.Employees
+                .AsNoTracking()
+                .Include(e => e.EmployeeBenefitPlans)
+                    .ThenInclude(ebp => ebp.BenefitPlan)
+                .Include(e => e.EmployeeBenefitPlans)
+                    .ThenInclude(ebp => ebp.EmployeeBenefitPlanDependents)
+                    .ThenInclude(ebpd => ebpd.EmployeeDependent)
+                .First(e => e.Id == id);
+
+            return MapToResponse(updatedEmployee);
         }
         catch (Exception e)
         {
@@ -162,7 +172,7 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
         {
             var employee = _context.Employees
                 .Include(e => e.EmployeeBenefitPlans)
-                // .Include(e => e.EmployeeDependents)
+                .Include(e => e.EmployeeDependents)
                 .FirstOrDefault(e => e.Id == id);
             if (employee == null)
             {

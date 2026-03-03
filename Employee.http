@@ -1,6 +1,6 @@
 @DBFirstAPI_HostAddress = http://localhost:5158
 
-GET {{DBFirstAPI_HostAddress}}/api/Employee/1
+GET {{DBFirstAPI_HostAddress}}/api/Employee/9
 Accept: application/json
 
 ###
@@ -9,50 +9,31 @@ POST {{DBFirstAPI_HostAddress}}/api/Employee/
 Content-Type: application/json
 
 {
-    "firstName": "Jeremiah",
-    "lastName": "Stonks",
-    "email": "jerstonks@mail.com",
+    "firstName": "Delete",
+    "lastName": "Employee",
+    "email": "delete@mail.com",
     "phone": "555-1234",
     "hireDate": "2024-01-01T00:00:00",
     "salary": 90000
 }
 ###
 
-PATCH {{DBFirstAPI_HostAddress}}/api/Employee/1
+PATCH {{DBFirstAPI_HostAddress}}/api/Employee/15
 Content-Type: application/json
 
 {
-    "id": 1,
-    "firstName": "John",
-    "lastName": "Doe",
-    "email": "jdoe@mail.com",
+    "id": 15,
+    "firstName": "Delete",
+    "lastName": "Employee Edit Without Plans",
+    "email": "delete@mail.com",
     "phone": "555-1234",
     "hireDate": "2024-01-01T00:00:00",
-    "salary": 50000.00,
+    "salary": 90000.00,
     "plans": [
-        {
-            "planId": 1,
-            "dependents": [
-                {
-                    "id": 6,
-                    "firstName": "Jane",
-                    "lastName": "Doe",
-                    "email": "jane.doe@mail.com",
-                    "phone": "555-1234"
-                }
-            ]
-        },
-        {
-            "planId": 2,
-            "dependents": [
-                {
-                    "id": 6,
-                    "firstName": "Jane",
-                    "lastName": "Doe",
-                    "email": "jane.doe@mail.com",
-                    "phone": "555-1234"
-                }
-            ]
-        }
+        
     ]
 }
+
+###
+
+DELETE {{DBFirstAPI_HostAddress}}/api/Employee/17
