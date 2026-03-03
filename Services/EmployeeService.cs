@@ -12,7 +12,7 @@ public interface IEmployeeService
     public EmployeeResponseDTO Create(EmployeeDTO data);
     public List<EmployeeResponseDTO> GetAll();
     public EmployeeResponseDTO? GetById(int id);
-    public EmployeeDTO? Update(int id, UpdateEmployeeDTO data);
+    public EmployeeResponseDTO? Update(int id, UpdateEmployeeDTO data);
     public void Delete(int id);
 }
 
@@ -78,12 +78,16 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
             throw new Exception($"Error retrieving employee: {e.Message}");
         }
     }
-    public EmployeeDTO? Update(int id, UpdateEmployeeDTO data)
+    public EmployeeResponseDTO? Update(int id, UpdateEmployeeDTO data)
     {
         try
         {
             var employee = _context.Employees
                 .Include(e => e.EmployeeBenefitPlans)
+                .ThenInclude(ebp => ebp.BenefitPlan)
+                .Include(e => e.EmployeeBenefitPlans)
+                .ThenInclude(ebp => ebp.EmployeeBenefitPlanDependents)
+                .ThenInclude(ebpd => ebpd.EmployeeDependent)
                 .Include(e => e.EmployeeDependents)
                 .FirstOrDefault(e => e.Id == id);
             if (employee == null)
@@ -145,7 +149,7 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
             })];
 
             _context.SaveChanges();
-            return MapToUpdateResponse(employee);
+            return MapToResponse(employee);
         }
         catch (Exception e)
         {
@@ -192,26 +196,15 @@ public class EmployeeService(BenefitsContext context) : IEmployeeService
             {
                 PlanId = p.BenefitPlanId,
                 PlanName = p.BenefitPlan.Name,
-                Dependents = [.. p.EmployeeBenefitPlanDependents.Select(d => new EmployeeDependentResponseDTO
+                Dependents = [.. p.EmployeeBenefitPlanDependents.Select(d => new EmployeeDependentDTO
                 {
+                    Id = d.EmployeeDependent.Id,
                     FirstName = d.EmployeeDependent.FirstName,
                     LastName = d.EmployeeDependent.LastName,
                     Email = d.EmployeeDependent.Email,
                     Phone = d.EmployeeDependent.Phone
                 })]
             })]
-        };
-    }
-    private static EmployeeDTO MapToUpdateResponse(Employee employee)
-    {
-        return new EmployeeDTO
-        {
-            FirstName = employee.FirstName,
-            LastName = employee.LastName,
-            Email = employee.Email,
-            Phone = employee.Phone,
-            HireDate = employee.HireDate,
-            Salary = employee.Salary
         };
     }
 }
